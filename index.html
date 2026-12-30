@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="Pipeline Tracker berkas dealer ISO, SIDRAP, IMP, dan TYT" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Berkas Tracker" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>BERKAS Pipeline Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    html, body {
+      width: 100%;
+      max-width: 100vw;
+      overflow-x: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: radial-gradient(circle at 12% 15%, #d1fae5 0%, transparent 42%),
+                  radial-gradient(circle at 88% 18%, #e0f2fe 0%, transparent 40%),
+                  radial-gradient(circle at 50% 90%, #ecfdf5 0%, transparent 48%),
+                  #eef2f6;
+      -webkit-text-size-adjust: 100%;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .min-h-screen-safe {
+      min-height: 100vh;
+      min-height: 100dvh;
+    }
+    .glass-orb { position: fixed; border-radius: 9999px; filter: blur(75px); z-index: -1; pointer-events: none; opacity: 0.65; }
+    .glass-header {
+      background: linear-gradient(120deg, rgba(15, 23, 42, 0.92), rgba(30, 41, 59, 0.88), rgba(6, 78, 59, 0.92));
+      backdrop-filter: blur(16px) saturate(160%);
+      -webkit-backdrop-filter: blur(16px) saturate(160%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 6px 20px -8px rgba(15, 23, 42, 0.35);
+      padding-top: env(safe-area-inset-top);
+    }
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(14px) saturate(150%);
+      -webkit-backdrop-filter: blur(14px) saturate(150%);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 6px 24px -6px rgba(15, 23, 42, 0.08), inset 0 1px 0 0 rgba(255, 255, 255, 0.9);
+    }
+    .glass-subcard {
+      background: rgba(255, 255, 255, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      box-shadow: 0 2px 10px -4px rgba(15, 23, 42, 0.05);
+    }
+    .glass-input {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid rgba(203, 213, 225, 0.9);
+      transition: all 0.2s ease;
+    }
+    .glass-input:focus {
+      background: #ffffff;
+      border-color: #10b981;
+      box-shadow: 0 0 0 2.5px rgba(16, 185, 129, 0.2);
+    }
+    .glass-modal-backdrop {
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .glass-modal {
+      background: rgba(255, 255, 255, 0.97);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 20px 40px -12px rgba(15, 23, 42, 0.28);
+    }
+    .badge-Approve { background: rgba(220, 252, 231, 0.95); color: #166534; border: 1px solid rgba(134, 239, 172, 0.9); }
+    .badge-VALID { background: rgba(219, 234, 254, 0.95); color: #1e40af; border: 1px solid rgba(147, 197, 253, 0.9); }
+    .badge-DalamProses { background: rgba(254, 243, 199, 0.95); color: #92400e; border: 1px solid rgba(252, 211, 77, 0.9); }
+    .badge-Reject { background: rgba(254, 226, 226, 0.95); color: #991b1b; border: 1px solid rgba(252, 165, 165, 0.9); }
+    .badge-Cancel { background: rgba(241, 245, 249, 0.95); color: #475569; border: 1px solid rgba(203, 213, 225, 0.9); }
+    .badge-Empty { background: rgba(248, 250, 252, 0.85); color: #64748b; border: 1px dashed rgba(203, 213, 225, 0.85); }
+    .kpi-card { transition: transform 0.15s ease, box-shadow 0.15s ease; }
+    .kpi-active { background: #ffffff !important; box-shadow: 0 0 0 2px #10b981, 0 8px 18px -6px rgba(16, 185, 129, 0.28) !important; }
+
+    /* Tabel Compact & Sticky Customer di Mobile */
+    .table-scroll-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      position: relative;
+    }
+    .sticky-customer-th {
+      position: sticky;
+      left: 0;
+      z-index: 20;
+      background-color: #f1f5f9;
+      box-shadow: 3px 0 6px -3px rgba(15, 23, 42, 0.14);
+      min-width: 122px;
+      max-width: 155px;
+    }
+    .sticky-customer-td {
+      position: sticky;
+      left: 0;
+      z-index: 10;
+      background-color: rgba(255, 255, 255, 0.98);
+      box-shadow: 3px 0 6px -3px rgba(15, 23, 42, 0.12);
+      min-width: 122px;
+      max-width: 155px;
+    }
+    @media (min-width: 640px) {
+      .sticky-customer-th, .sticky-customer-td {
+        min-width: 165px;
+        max-width: 220px;
+      }
+    }
+    tr:hover .sticky-customer-td {
+      background-color: #f8fafc;
+    }
+
+    @media (max-width: 640px) {
+      /* Mencegah iOS Safari melakukan auto-zoom saat kolom diklik */
+      input[type="text"], input[type="password"], select, textarea {
+        font-size: 16px !important;
+      }
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen-safe relative text-xs sm:text-sm">
+  <div class="glass-orb w-72 h-72 bg-emerald-300/40 -top-16 -left-16"></div>
+  <div class="glass-orb w-80 h-80 bg-sky-300/35 top-32 -right-24"></div>
+
+  <!-- BANNER INSTALL PWA (Muncul otomatis di browser yang mendukung) -->
+  <div id="installBanner" class="hidden fixed bottom-3 left-3 right-3 sm:left-auto sm:right-4 sm:max-w-xs z-40 glass-modal rounded-2xl p-3 flex items-center justify-between gap-2.5 border border-emerald-200/80">
+    <div class="min-w-0">
+      <div class="text-xs font-bold text-slate-900 truncate">📲 Install Berkas Tracker</div>
+      <div class="text-[10px] text-slate-600">Buka layar penuh seperti aplikasi HP.</div>
+    </div>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button type="button" onclick="triggerPwaInstall()" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold rounded-lg">Install</button>
+      <button type="button" onclick="dismissInstallBanner()" class="w-6 h-6 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold flex items-center justify-center">✕</button>
+    </div>
+  </div>
+
+  <!-- GERBANG MASUK LINK WEB APP -->
+  <div id="appEntryGate" class="min-h-screen-safe flex items-center justify-center p-3 sm:p-4">
+    <div id="entryGateCard" class="glass-panel rounded-2xl sm:rounded-3xl max-w-sm w-full p-5 sm:p-7 text-center space-y-4">
+      <div class="h-14 w-14 rounded-2xl bg-white p-1.5 shadow-sm border border-slate-100 flex items-center justify-center mx-auto">
+        <img src="https://lh3.googleusercontent.com/d/1_8Xhy8el3eIkVsqGYxpCJuSY2t5n3-1_" referrerpolicy="no-referrer" alt="Logo" class="max-h-full max-w-full object-contain" onerror="this.style.display='none'" />
+      </div>
+      <div>
+        <span class="inline-flex items-center gap-1 text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300/80 px-2.5 py-0.5 rounded-full mb-1.5">🔒 AKSES TERBATAS</span>
+        <h1 id="entryAppTitle" class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">BERKAS PIPELINE TRACKER</h1>
+        <p class="text-[11px] sm:text-xs text-slate-600 mt-1">Masukkan nama dan kode akses untuk masuk.</p>
+      </div>
+      <form onsubmit="submitAppEntryCode(event)" class="space-y-3 text-left">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-1">Nama Anda *</label>
+          <input type="text" id="entryNameInput" required autocomplete="name" placeholder="Contoh: FAUZAN" class="glass-input w-full px-3.5 py-2.5 text-sm font-semibold uppercase rounded-xl focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-1">Kode Masuk *</label>
+          <input type="password" id="entryCodeInput" required autocomplete="off" inputmode="numeric" placeholder="••••••" class="glass-input w-full px-3.5 py-2.5 text-sm text-center tracking-widest rounded-xl focus:outline-none" />
+          <p id="entryCodeError" class="hidden text-[11px] text-rose-600 font-semibold text-center mt-1"></p>
+        </div>
+        <button type="submit" id="entryCodeBtn" class="w-full py-3 bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold rounded-xl shadow-md transition">
+          🔓 Masuk ke Dashboard
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- KONTEN UTAMA WEB APP -->
+  <div id="appShell" class="hidden">
+    <header class="glass-header text-white sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-2.5 sm:px-4 py-2 sm:py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-white p-1 shadow-sm flex items-center justify-center shrink-0">
+              <img src="https://lh3.googleusercontent.com/d/1_8Xhy8el3eIkVsqGYxpCJuSY2t5n3-1_" referrerpolicy="no-referrer" alt="Logo" class="max-h-full max-w-full object-contain" onerror="this.style.display='none'" />
+            </div>
+            <div class="min-w-0">
+              <h1 class="text-xs sm:text-base font-bold tracking-tight flex items-center gap-1.5 truncate">
+                <span id="headerAppTitle" class="truncate">BERKAS PIPELINE TRACKER</span>
+                <span id="syncBadge" class="shrink-0 inline-flex items-center gap-1 text-[9px] sm:text-[11px] font-normal bg-emerald-500/20 text-emerald-100 border border-emerald-300/35 px-1.5 py-0.5 rounded-full">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                  <span id="syncText">Sync</span>
+                </span>
+              </h1>
+              <p class="text-[10px] sm:text-xs text-slate-200/90 truncate">User: <b id="activeUserLabel" class="text-emerald-300">-</b> • Auto 30d</p>
+            </div>
+          </div>
+          <button type="button" onclick="lockEntireApp()" class="sm:hidden shrink-0 px-2 py-1 text-[10px] font-semibold bg-rose-500/25 text-rose-100 border border-rose-300/30 rounded-lg">🔒 Keluar</button>
+        </div>
+
+        <div class="grid grid-cols-2 sm:flex items-center gap-1.5 sm:gap-2">
+          <button type="button" onclick="refreshData(true)" class="px-2.5 py-1.5 text-[11px] sm:text-xs font-semibold bg-white/10 hover:bg-white/20 border border-white/20 rounded-lg transition text-center">🔄 Sync Sheets</button>
+          <button type="button" onclick="openAddModal()" class="px-2.5 py-1.5 text-[11px] sm:text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-white rounded-lg shadow-sm transition text-center">+ Tambah Berkas</button>
+          <button type="button" onclick="lockEntireApp()" class="hidden sm:inline-flex px-3 py-1.5 text-xs font-medium bg-rose-500/20 hover:bg-rose-500/35 text-rose-100 border border-rose-300/30 rounded-lg transition">🔒 Keluar</button>
+        </div>
+      </div>
+
+      <div class="max-w-7xl mx-auto px-2.5 sm:px-4 flex gap-1 overflow-x-auto no-scrollbar border-t border-white/15 pt-1.5">
+        <button type="button" onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn shrink-0 px-3 py-1.5 text-[11px] sm:text-xs font-semibold rounded-t-lg bg-white text-slate-900">🖥️ Dashboard</button>
+        <button type="button" onclick="switchTab('iso')" id="tab-iso" class="tab-btn shrink-0 px-3 py-1.5 text-[11px] sm:text-xs font-semibold rounded-t-lg text-slate-200 hover:text-white hover:bg-white/10">🏢 ISO</button>
+        <button type="button" onclick="switchTab('sidrap')" id="tab-sidrap" class="tab-btn shrink-0 px-3 py-1.5 text-[11px] sm:text-xs font-semibold rounded-t-lg text-slate-200 hover:text-white hover:bg-white/10">🏢 SIDRAP</button>
+        <button type="button" onclick="switchTab('all')" id="tab-all" class="tab-btn shrink-0 px-3 py-1.5 text-[11px] sm:text-xs font-semibold rounded-t-lg text-slate-200 hover:text-white hover:bg-white/10 inline-flex items-center gap-1">
+          <span>📋 All Task</span>
+          <span id="lock-icon-all" class="text-[10px]">🔒</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-2.5 sm:px-4 py-3 sm:py-5 pb-10">
+      <div id="loader" class="glass-panel rounded-2xl p-6 text-center text-xs font-medium text-slate-600">
+        Menyinkronkan data dari Google Sheets...
+      </div>
+
+      <!-- VIEW 1: DASHBOARD -->
+      <section id="view-dashboard" class="hidden space-y-3.5 sm:space-y-4">
+        <div class="glass-panel p-3 sm:p-4 rounded-2xl space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 class="text-xs sm:text-sm font-bold text-slate-800">🔍 Cek Detail Berkas Customer</h2>
+              <p class="text-[10px] sm:text-[11px] text-slate-600">Ketik nama customer atau no. kontrak untuk melihat rincian & unduh PO.</p>
+            </div>
+            <button type="button" id="clearDashSearchBtn" onclick="clearDashSearch()" class="hidden shrink-0 px-2.5 py-1 text-[11px] font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg">✕ Reset</button>
+          </div>
+          <input type="text" id="dashCustomerSearch" oninput="renderCustomerDetailSearch()" placeholder="Ketik nama customer atau no. kontrak..." class="glass-input w-full px-3 py-2 text-xs sm:text-sm rounded-xl focus:outline-none" />
+          <div id="dashCustomerResult" class="hidden space-y-2.5 pt-1"></div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="px-0.5">
+            <span id="kpiHintText" class="text-[10px] sm:text-[11px] font-semibold text-slate-600">💡 Klik kartu status di bawah untuk melihat daftar data:</span>
+          </div>
+          <div id="kpiGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-2.5"></div>
+
+          <div id="kpiDrilldownPanel" class="hidden glass-panel rounded-2xl p-2.5 sm:p-4 space-y-2.5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/70 pb-2.5">
+              <div>
+                <h3 id="kpiDrilldownTitle" class="text-xs sm:text-sm font-bold text-slate-900">Daftar Berkas</h3>
+                <p id="kpiDrilldownSubtitle" class="text-[10px] sm:text-[11px] text-slate-600">Menampilkan No. Kontrak & tombol UNDUH PO.</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <select id="kpiDealerFilter" onchange="renderKpiDrilldown(false)" class="glass-input flex-1 sm:flex-none px-2.5 py-1.5 text-xs font-semibold rounded-lg focus:outline-none"></select>
+                <button type="button" onclick="closeKpiDrilldown()" class="px-2.5 py-1.5 text-xs font-semibold bg-white text-slate-700 border border-slate-200 rounded-lg">✕ Tutup</button>
+              </div>
+            </div>
+
+            <div class="table-scroll-wrap rounded-xl border border-slate-200/80 bg-white/75">
+              <table class="w-full text-left border-collapse text-[11px] sm:text-xs whitespace-nowrap">
+                <thead id="kpiDrilldownHead"></thead>
+                <tbody id="kpiDrilldownBody" class="divide-y divide-slate-200/60"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-panel p-3 sm:p-4 rounded-2xl">
+          <h2 class="text-xs sm:text-sm font-bold text-slate-800 mb-2.5">Ringkasan per Dealer</h2>
+          <div id="dealerSummary" class="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: DEALER ISO -->
+      <section id="view-iso" class="hidden space-y-2.5 sm:space-y-3">
+        <div id="isoSummaryCards" class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-2"></div>
+        <div class="glass-panel p-2.5 sm:p-3.5 rounded-2xl flex flex-col sm:flex-row gap-2 items-stretch sm:items-center justify-between">
+          <input type="text" id="searchIso" oninput="renderDealerTab('ISO')" placeholder="🔍 Cari customer, no kontrak, unit, sales..." class="glass-input w-full sm:w-72 px-3 py-2 text-xs sm:text-sm rounded-xl focus:outline-none" />
+          <select id="filterIsoStatus" onchange="renderDealerTab('ISO')" class="glass-input px-3 py-2 text-xs font-semibold rounded-xl focus:outline-none">
+            <option value="">Semua Status</option>
+            <option value="Dalam Proses">Dalam Proses</option>
+            <option value="Reject">Reject</option>
+            <option value="Approve">Approve</option>
+            <option value="Cancel">Cancel</option>
+            <option value="VALID">VALID</option>
+          </select>
+        </div>
+        <div class="text-[10px] text-slate-500 px-0.5 sm:hidden">👈 Geser tabel ke kiri/kanan (Nama Customer terkunci)</div>
+        <div class="glass-panel rounded-2xl table-scroll-wrap">
+          <table class="w-full text-left border-collapse text-[11px] sm:text-xs whitespace-nowrap">
+            <thead>
+              <tr class="bg-slate-100/95 text-slate-700 border-b border-slate-200">
+                <th class="px-2 py-2 sm:p-3 font-semibold text-center">No</th>
+                <th class="px-2 py-2 sm:p-3 font-semibold sticky-customer-th">Customer</th>
+                <th class="px-2 py-2 sm:p-3 font-semibold">No Kontrak</th>
+                <th class="px-2 py-2 sm:p-3 font-semibold">Unit</th>
+                <th class="px-2 py-2 sm:p-3 font-semibold">Sales</th>
+                <th class="px-2 py-2 sm:p-3 font-semibold">Keterangan</th>
+                <th class="px-2 py-2 sm:p-3 font-semibold">Mulai</th>
+                <th class="px-2 py-2 sm:p-3 font-semibold text-center">Prog</th>
+                <th class="px-2 py-2 sm:p-3 font-semibold text-center">Status</th>
+                <th class="px-2 py-2 sm:p-3 font-semibold text-center">Dokumen PO</th>
+              </tr>
+            </thead>
+            <tbody id="isoTableBody" class="divide-y divide-slate-200/60"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW 3: DEALER SIDRAP -->
+      <section id="view-sidrap" class="hidden space-y-2.5 sm:space-y-3">
+        <div id="sidrapSummaryCards" class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-2"></div>
+        <div class="glass-panel p-2.5 sm:p-3.5 rounded-2xl flex flex-col sm:flex-row gap-2 items-stretch sm:items-center justify-between">
+          <input type="text" id="searchSidrap" oninput="renderDealerTab('SIDRAP')" placeholder="🔍 Cari customer, no kontrak, unit, sales..." class="glass-input w-full sm:w-72 px-3 py-2 text-xs sm:text-sm rounded-xl focus:outline-none" />
+          <select id="filterSidrapStatus" onchange="renderDealerTab('SIDRAP')" class="glass-input px-3 py-2 text-xs font-semibold rounded-xl focus:outline-none">
+            <option value="">Semua Status</option>
+            <option value="Dalam Proses">Dalam Proses</option>
+            <option value="Reject">Reject</option>
+            <option value="Approve">Approve</option>
+            <option value="Cancel">Cancel</option>
+            <option value="VALID">VALID</option>
+          </select>
+        </div>
+        <div class="text-[10px] text-slate-500 px-0.5 sm:hidden">👈 Geser tabel ke kiri/kanan (Nama Customer terkunci)</div>
+        <div class="glass-panel rounded-2xl table-scroll-wrap">
+          <table class="w-full text-left border-collapse text-[11px] sm:text-xs whitespace-nowrap">
+            <thead>
+              <tr class="bg-slate-100/95 text-slate-700 border-b border-slate-200">
+                <th class="px-2 py-2 sm:p-3 font-semibold text-center">No</th>
+                <th class="px-2 py-2 sm:p-3 font-semibold sticky-customer-th">Customer</th>
+                <th class="px-2 py-2 sm:p-3 font-semibold">No Kontrak</th>
+                <th class="px-2 py-2 sm:p-3 font-semibold">Unit</th>
+                <th class="px-2 py-2 sm:p-3 font-semibold">Sales</th>
+                <th class="px-2 py-2 sm:p-3 font-semibold">Keterangan</th>
+                <th class="px-2 py-2 sm:p-3 font-semibold">Mulai</th>
+                <th class="px-2 py-2 sm:p-3 font-semibold text-center">Prog</th>
+                <th class="px-2 py-2 sm:p-3 font-semibold text-center">Status</th>
+                <th class="px-2 py-2 sm:p-3 font-semibold text-center">Dokumen PO</th>
+              </tr>
+            </thead>
+            <tbody id="sidrapTableBody" class="divide-y divide-slate-200/60"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW 4: ALL TASK LIST -->
+      <section id="view-all" class="hidden space-y-2.5 sm:space-y-3">
+        <div id="lock-all" class="glass-panel rounded-2xl p-5 sm:p-7 max-w-sm mx-auto my-4 text-center space-y-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-slate-900/10 flex items-center justify-center text-xl mx-auto">🔒</div>
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">Tab All Task List Terkunci</h3>
+            <p class="text-[11px] text-slate-600 mt-1">Masukkan kode akses untuk membuka seluruh data dealer (termasuk TYT & IMP).</p>
+          </div>
+          <form onsubmit="submitAllTaskListCode(event)" class="space-y-2.5 text-left">
+            <input type="password" id="code-all" required autocomplete="off" inputmode="numeric" placeholder="Kode All Task List..." class="glass-input w-full px-3.5 py-2.5 text-sm text-center tracking-widest rounded-xl focus:outline-none" />
+            <p id="err-all" class="hidden text-[11px] text-rose-600 font-semibold text-center"></p>
+            <button type="submit" id="btn-unlock-all" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl shadow-sm">🔓 Buka All Task List</button>
+          </form>
+        </div>
+
+        <div id="content-all" class="hidden space-y-2.5 sm:space-y-3">
+          <div class="glass-panel p-2.5 sm:p-3.5 rounded-2xl flex flex-col sm:flex-row gap-2 items-stretch sm:items-center justify-between">
+            <input type="text" id="searchInput" oninput="renderTables()" placeholder="🔍 Cari customer, no kontrak, unit, sales..." class="glass-input w-full sm:w-72 px-3 py-2 text-xs sm:text-sm rounded-xl focus:outline-none" />
+            <div class="grid grid-cols-2 sm:flex items-center gap-1.5">
+              <select id="filterDealer" onchange="renderTables()" class="glass-input px-2.5 py-2 text-xs font-semibold rounded-xl focus:outline-none"></select>
+              <select id="filterStatus" onchange="renderTables()" class="glass-input px-2.5 py-2 text-xs font-semibold rounded-xl focus:outline-none"></select>
+              <button type="button" onclick="lockAllTaskList()" class="col-span-2 sm:col-span-1 px-3 py-2 text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-800 border border-rose-300/60 rounded-xl">🔒 Kunci Tab</button>
+            </div>
+          </div>
+          <div class="text-[10px] text-slate-500 px-0.5 sm:hidden">👈 Geser tabel ke kiri/kanan (Nama Customer terkunci)</div>
+          <div class="glass-panel rounded-2xl table-scroll-wrap">
+            <table class="w-full text-left border-collapse text-[11px] sm:text-xs whitespace-nowrap">
+              <thead>
+                <tr class="bg-slate-100/95 text-slate-700 border-b border-slate-200">
+                  <th class="px-2 py-2 sm:p-3 font-semibold text-center">No</th>
+                  <th class="px-2 py-2 sm:p-3 font-semibold sticky-customer-th">Customer</th>
+                  <th class="px-2 py-2 sm:p-3 font-semibold">No Kontrak</th>
+                  <th class="px-2 py-2 sm:p-3 font-semibold">Unit</th>
+                  <th class="px-2 py-2 sm:p-3 font-semibold">Dealer</th>
+                  <th class="px-2 py-2 sm:p-3 font-semibold">Sales</th>
+                  <th class="px-2 py-2 sm:p-3 font-semibold text-center">Status</th>
+                  <th class="px-2 py-2 sm:p-3 font-semibold text-center">Prog</th>
+                  <th class="px-2 py-2 sm:p-3 font-semibold text-center">Dokumen PO</th>
+                </tr>
+              </thead>
+              <tbody id="allTableBody" class="divide-y divide-slate-200/60"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal Tambah Berkas -->
+  <div id="formModal" class="glass-modal-backdrop fixed inset-0 hidden items-center justify-center z-50 p-3 sm:p-4">
+    <div class="glass-modal rounded-2xl sm:rounded-3xl max-w-md w-full p-4 sm:p-6 space-y-3.5 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center border-b border-slate-200/70 pb-2.5">
+        <h3 class="text-sm sm:text-base font-bold text-slate-800">Tambah Berkas Baru</h3>
+        <button type="button" onclick="closeModal()" class="w-7 h-7 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-xs font-bold">✕</button>
+      </div>
+      <form id="taskForm" onsubmit="submitForm(event)" class="space-y-2.5 text-xs">
+        <div>
+          <label class="block font-semibold mb-1 text-slate-700">Nama Customer *</label>
+          <input type="text" id="f-project" required class="glass-input w-full px-3 py-2 rounded-xl uppercase" />
+        </div>
+        <div>
+          <label class="block font-semibold mb-1 text-slate-700">Type Unit *</label>
+          <input type="text" id="f-type" required class="glass-input w-full px-3 py-2 rounded-xl uppercase" />
+        </div>
+        <div>
+          <label class="block font-semibold mb-1 text-slate-700">Dealer *</label>
+          <select id="f-dealer" required class="glass-input w-full px-3 py-2 rounded-xl"></select>
+        </div>
+        <div>
+          <label class="block font-semibold mb-1 text-slate-700">Nama Sales *</label>
+          <input type="text" id="f-sales" required class="glass-input w-full px-3 py-2 rounded-xl uppercase" />
+        </div>
+        <div>
+          <label class="block font-semibold mb-1 text-slate-700">Upload Berkas PO / PDF (Opsional, maks 10 MB)</label>
+          <input type="file" id="f-pdf" accept="application/pdf" class="glass-input w-full px-2.5 py-1.5 rounded-xl text-xs" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2.5 border-t border-slate-200/70">
+          <button type="button" onclick="closeModal()" class="px-3.5 py-2 bg-slate-100 border border-slate-200 rounded-xl font-semibold">Batal</button>
+          <button type="submit" id="saveBtn" class="px-4 py-2 bg-emerald-600 text-white font-semibold rounded-xl">Simpan Berkas</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Verifikasi Kode Unduh (Khusus UNDUH PO) -->
+  <div id="pinModal" class="glass-modal-backdrop fixed inset-0 hidden items-center justify-center z-50 p-3 sm:p-4">
+    <div id="pinModalCard" class="glass-modal rounded-2xl sm:rounded-3xl max-w-sm w-full p-4 sm:p-6 space-y-3.5">
+      <div class="flex justify-between items-center border-b border-slate-200/70 pb-2.5">
+        <h3 class="text-sm sm:text-base font-bold text-slate-800">🔒 UNDUH PO Customer</h3>
+        <button type="button" onclick="closePinModal()" class="w-7 h-7 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-xs font-bold">✕</button>
+      </div>
+      <form id="pinForm" onsubmit="submitPinAction(event)" class="space-y-3 text-xs">
+        <input type="hidden" id="pin-rowNumber" />
+        <div class="glass-subcard p-2.5 rounded-xl">
+          <div class="text-[11px] text-slate-500">Customer / Berkas:</div>
+          <div id="pin-customerLabel" class="font-bold text-xs sm:text-sm text-slate-900 mt-0.5">-</div>
+        </div>
+        <div>
+          <label class="block font-semibold mb-1 text-slate-700">Kode Unduh (7 Angka Terakhir No. Kontrak) *</label>
+          <input type="password" id="pin-input" required autocomplete="off" inputmode="numeric" placeholder="7 digit kode..." class="glass-input w-full px-3 py-2.5 text-sm tracking-widest rounded-xl" />
+          <p id="pin-error" class="hidden text-rose-600 font-semibold mt-1"></p>
+        </div>
+        <!-- Fallback jika pop-up browser diblokir di mode PWA (misal iOS Safari) -->
+        <div id="pinDownloadFallback" class="hidden p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-center space-y-1.5">
+          <div class="text-[11px] font-semibold text-emerald-900">Kode valid! Klik tombol di bawah untuk mengunduh:</div>
+          <a id="pinDownloadLink" href="#" target="_blank" rel="noopener" onclick="setTimeout(closePinModal, 400)" class="inline-flex items-center justify-center gap-1 px-3 py-2 bg-emerald-600 text-white font-semibold rounded-lg w-full">⬇️ Download File PDF PO</a>
+        </div>
+        <div class="flex justify-end gap-2 pt-2.5 border-t border-slate-200/70">
+          <button type="button" onclick="closePinModal()" class="px-3.5 py-2 bg-slate-100 border border-slate-200 rounded-xl font-semibold">Batal</button>
+          <button type="submit" id="verifyPinBtn" class="px-4 py-2 bg-emerald-600 text-white font-semibold rounded-xl">Verifikasi & Unduh</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // URL Endpoint JSON API Google Apps Script
+    const API_URL = 'https://script.google.com/macros/s/AKfycbz57pkM3KHKCCfOYn0x4ox9GIXvilGxFYl5y13QX40E4vP3hQzbjETfSFjtwYMJVfmK/exec';
+    const STORAGE_KEYS = {
+      token: 'berkas_pwa_token',
+      user: 'berkas_pwa_user',
+      title: 'berkas_pwa_title'
+    };
+
+    let appState = { appTitle: '', records: [], dealers: [], statuses: [], lastSync: '' };
+    let currentTab = 'dashboard';
+    let activeKpiStatus = null;
+    let isAppUnlocked = false;
+    let isAllTaskListUnlocked = false;
+    let currentVisitorName = '';
+    let sessionToken = '';
+    let syncTimer = null;
+    let isSyncing = false;
+    let deferredInstallPrompt = null;
+
+    const DEALER_ORDER = { 'ISO': 1, 'SIDRAP': 2, 'IMP': 3, 'TYT': 4 };
+    const STATUS_ORDER = { 'Dalam Proses': 1, 'Reject': 2, 'Approve': 3, 'Cancel': 4, 'VALID': 5 };
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function safeGetStorage(key) {
+      try { return localStorage.getItem(key) || ''; } catch (e) { return ''; }
+    }
+    function safeSetStorage(key, val) {
+      try { localStorage.setItem(key, String(val || '')); } catch (e) {}
+    }
+    function safeRemoveStorage(key) {
+      try { localStorage.removeItem(key); } catch (e) {}
+    }
+
+    function updateAppTitleUI(title) {
+      const clean = String(title || '').trim().toUpperCase();
+      if (!clean) return;
+      document.title = 'BERKAS ' + clean + ' — Pipeline Tracker';
+      const entryTitle = document.getElementById('entryAppTitle');
+      const headerTitle = document.getElementById('headerAppTitle');
+      if (entryTitle) entryTitle.textContent = 'BERKAS ' + clean;
+      if (headerTitle) headerTitle.textContent = 'BERKAS ' + clean;
+      safeSetStorage(STORAGE_KEYS.title, clean);
+    }
+
+    function getDeviceSummary() {
+      const ua = navigator.userAgent || '';
+      const isMobile = /Android|iPhone|iPad|Mobile/i.test(ua);
+      const deviceType = isMobile ? 'HP / Mobile' : 'PC / Laptop';
+      const screenSize = `${window.screen.width}x${window.screen.height}`;
+      return `${deviceType} (${screenSize})`;
+    }
+
+    function getDealerRank(d) { return DEALER_ORDER[String(d || '').trim().toUpperCase()] || 99; }
+    function getStatusRank(s) { return STATUS_ORDER[(s || '').trim()] || 99; }
+    function getOrderedDealers() {
+      const base = ['ISO', 'SIDRAP', 'IMP', 'TYT'];
+      const extra = (appState.dealers || []).map(d => String(d || '').trim().toUpperCase()).filter(d => d && !base.includes(d));
+      return [...base, ...Array.from(new Set(extra))];
+    }
+    function isRecordAllowedInKpiDrilldown(r) {
+      if (isAllTaskListUnlocked) return true;
+      const d = String(r && r.dealer || '').trim().toUpperCase();
+      return d === 'ISO' || d === 'SIDRAP';
+    }
+    function formatTanggalID(dateStr) {
+      if (!dateStr) return '-';
+      const s = String(dateStr).trim();
+      const isoMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      return isoMatch ? `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}` : s;
+    }
+
+    /**
+     * Helper utama komunikasi ke Backend Google Apps Script (pengganti google.script.run)
+     */
+    async function gasRequest(action, payload = {}) {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: {
+          'Content-Type': 'text/plain;charset=utf-8'
+        },
+        body: JSON.stringify({ action, ...payload })
+      });
+
+      const rawText = await res.text();
+      let json;
+      try {
+        json = JSON.parse(rawText);
+      } catch (parseErr) {
+        throw new Error('Respons server tidak valid. Pastikan akses Web App "Anyone" dan versi deploy terbaru.');
+      }
+
+      if (!json || !json.ok) {
+        const err = new Error((json && json.error) || 'Gagal terhubung ke server.');
+        err.code = (json && json.code) || 'ERROR';
+        throw err;
+      }
+      return json.data;
+    }
+
+    function startSyncTimer() {
+      if (syncTimer) clearInterval(syncTimer);
+      syncTimer = setInterval(() => {
+        if (isAppUnlocked && !document.hidden) refreshData(false);
+      }, 30000);
+    }
+
+    function stopSyncTimer() {
+      if (syncTimer) {
+        clearInterval(syncTimer);
+        syncTimer = null;
+      }
+    }
+
+    function handleSessionExpired(message) {
+      lockEntireApp(false);
+      const errEl = document.getElementById('entryCodeError');
+      if (errEl) {
+        errEl.textContent = message || 'Sesi berakhir. Silakan masuk ulang dengan kode akses.';
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    // PWA Install Prompt
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const banner = document.getElementById('installBanner');
+      if (banner) banner.classList.remove('hidden');
+    });
+
+    async function triggerPwaInstall() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      dismissInstallBanner();
+    }
+
+    function dismissInstallBanner() {
+      const banner = document.getElementById('installBanner');
+      if (banner) banner.classList.add('hidden');
+    }
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      dismissInstallBanner();
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && isAppUnlocked) {
+        refreshData(false);
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', function() {
+      // Daftarkan Service Worker PWA
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(err => {
+            console.warn('Service Worker gagal didaftarkan:', err);
+          });
+        });
+      }
+
+      // Pulihkan judul terakhir dari cache agar langsung tampil
+      const savedTitle = safeGetStorage(STORAGE_KEYS.title);
+      if (savedTitle) updateAppTitleUI(savedTitle);
+
+      // Event listener delegasi untuk kartu KPI
+      const kpiGridEl = document.getElementById('kpiGrid');
+      if (kpiGridEl) {
+        kpiGridEl.addEventListener('click', function(e) {
+          const card = e.target.closest('[data-kpi-key]');
+          if (card) toggleKpiStatus(card.getAttribute('data-kpi-key'));
+        });
+      }
+
+      // Prefill nama terakhir jika ada
+      const nameInput = document.getElementById('entryNameInput');
+      const savedName = safeGetStorage(STORAGE_KEYS.user);
+      if (nameInput && savedName) nameInput.value = savedName;
+
+      // Cek apakah ada session token yang masih aktif di server
+      const savedToken = safeGetStorage(STORAGE_KEYS.token);
+      if (savedToken) {
+        restoreSession(savedToken);
+      } else if (nameInput) {
+        setTimeout(() => (savedName ? document.getElementById('entryCodeInput').focus() : nameInput.focus()), 100);
+      }
+    });
+
+    async function restoreSession(token) {
+      const btn = document.getElementById('entryCodeBtn');
+      const errEl = document.getElementById('entryCodeError');
+      btn.disabled = true;
+      btn.textContent = 'Memulihkan sesi...';
+      errEl.classList.add('hidden');
+
+      try {
+        const res = await gasRequest('checkSession', { token });
+        sessionToken = token;
+        isAppUnlocked = true;
+        currentVisitorName = res.verifiedName || safeGetStorage(STORAGE_KEYS.user);
+        isAllTaskListUnlocked = Boolean(res.allUnlocked);
+        safeSetStorage(STORAGE_KEYS.user, currentVisitorName);
+
+        document.getElementById('activeUserLabel').textContent = currentVisitorName;
+        document.getElementById('appEntryGate').classList.add('hidden');
+        document.getElementById('appShell').classList.remove('hidden');
+        document.getElementById('loader').classList.remove('hidden');
+
+        btn.disabled = false;
+        btn.textContent = '🔓 Masuk ke Dashboard';
+
+        await refreshData(false);
+        startSyncTimer();
+      } catch (err) {
+        safeRemoveStorage(STORAGE_KEYS.token);
+        sessionToken = '';
+        btn.disabled = false;
+        btn.textContent = '🔓 Masuk ke Dashboard';
+        const codeInput = document.getElementById('entryCodeInput');
+        if (codeInput) setTimeout(() => codeInput.focus(), 100);
+      }
+    }
+
+    async function submitAppEntryCode(e) {
+      e.preventDefault();
+      const btn = document.getElementById('entryCodeBtn');
+      const nameEl = document.getElementById('entryNameInput');
+      const inputEl = document.getElementById('entryCodeInput');
+      const errEl = document.getElementById('entryCodeError');
+
+      btn.disabled = true; btn.textContent = 'Memeriksa...'; errEl.classList.add('hidden');
+
+      try {
+        const res = await gasRequest('verifyAppEntryCode', {
+          visitorName: nameEl.value,
+          inputCode: inputEl.value,
+          deviceInfo: getDeviceSummary()
+        });
+
+        btn.disabled = false; btn.textContent = '🔓 Masuk ke Dashboard'; inputEl.value = '';
+        isAppUnlocked = true;
+        isAllTaskListUnlocked = false;
+        sessionToken = res.token || '';
+        currentVisitorName = (res && res.verifiedName) ? res.verifiedName : nameEl.value.trim().toUpperCase();
+
+        safeSetStorage(STORAGE_KEYS.token, sessionToken);
+        safeSetStorage(STORAGE_KEYS.user, currentVisitorName);
+
+        document.getElementById('activeUserLabel').textContent = currentVisitorName;
+        document.getElementById('appEntryGate').classList.add('hidden');
+        document.getElementById('appShell').classList.remove('hidden');
+        document.getElementById('loader').classList.remove('hidden');
+
+        await refreshData(false);
+        startSyncTimer();
+      } catch (err) {
+        btn.disabled = false; btn.textContent = '🔓 Masuk ke Dashboard';
+        errEl.textContent = err.message; errEl.classList.remove('hidden');
+        inputEl.select();
+      }
+    }
+
+    function lockEntireApp(notifyServer = true) {
+      const oldToken = sessionToken;
+      stopSyncTimer();
+
+      if (notifyServer && oldToken) {
+        gasRequest('logout', { token: oldToken }).catch(() => {});
+      }
+
+      isAppUnlocked = false;
+      isAllTaskListUnlocked = false;
+      sessionToken = '';
+      currentVisitorName = '';
+      activeKpiStatus = null;
+      appState = { appTitle: '', records: [], dealers: [], statuses: [], lastSync: '' };
+      safeRemoveStorage(STORAGE_KEYS.token);
+
+      closeModal();
+      closePinModal();
+      updateAllTaskListLockUI();
+
+      ['dashboard', 'iso', 'sidrap', 'all'].forEach(t => {
+        document.getElementById('view-' + t).classList.add('hidden');
+      });
+      document.getElementById('loader').classList.remove('hidden');
+      document.getElementById('entryCodeInput').value = '';
+      document.getElementById('entryCodeError').classList.add('hidden');
+      document.getElementById('dashCustomerSearch').value = '';
+      document.getElementById('dashCustomerResult').innerHTML = '';
+      document.getElementById('dashCustomerResult').classList.add('hidden');
+      document.getElementById('clearDashSearchBtn').classList.add('hidden');
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('appEntryGate').classList.remove('hidden');
+    }
+
+    async function submitAllTaskListCode(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btn-unlock-all');
+      const inputEl = document.getElementById('code-all');
+      const errEl = document.getElementById('err-all');
+      btn.disabled = true; btn.textContent = 'Memeriksa...'; errEl.classList.add('hidden');
+
+      try {
+        await gasRequest('verifyAllTaskListCode', {
+          token: sessionToken,
+          inputCode: inputEl.value,
+          deviceInfo: getDeviceSummary()
+        });
+        btn.disabled = false; btn.textContent = '🔓 Buka All Task List'; inputEl.value = '';
+        isAllTaskListUnlocked = true;
+        updateAllTaskListLockUI(); populateDropdowns(); renderAll();
+      } catch (err) {
+        btn.disabled = false; btn.textContent = '🔓 Buka All Task List';
+        if (err.code === 'SESSION_EXPIRED') {
+          handleSessionExpired(err.message);
+          return;
+        }
+        errEl.textContent = err.message; errEl.classList.remove('hidden');
+      }
+    }
+
+    function lockAllTaskList() {
+      isAllTaskListUnlocked = false;
+      updateAllTaskListLockUI(); populateDropdowns(); renderAll();
+    }
+
+    function updateAllTaskListLockUI() {
+      document.getElementById('lock-icon-all').textContent = isAllTaskListUnlocked ? '🔓' : '🔒';
+      document.getElementById('lock-all').classList.toggle('hidden', isAllTaskListUnlocked);
+      document.getElementById('content-all').classList.toggle('hidden', !isAllTaskListUnlocked);
+      document.getElementById('kpiHintText').textContent = isAllTaskListUnlocked
+        ? '💡 Klik kartu status (Semua dealer ISO → TYT terbuka):'
+        : '💡 Klik kartu status (Mode terbatas: Dealer ISO & SIDRAP):';
+    }
+
+    async function refreshData(isManual = false) {
+      if (!isAppUnlocked || !sessionToken || isSyncing) return;
+      isSyncing = true;
+      document.getElementById('syncText').textContent = 'Sync...';
+
+      try {
+        const res = await gasRequest('getInitialData', { token: sessionToken });
+        appState = res;
+        if (res.appTitle) {
+          updateAppTitleUI(res.appTitle);
+        }
+        document.getElementById('loader').classList.add('hidden');
+        document.getElementById('syncText').textContent = res.lastSync || 'OK';
+        updateAllTaskListLockUI(); populateDropdowns(); renderAll();
+        switchTab(currentTab);
+      } catch (err) {
+        document.getElementById('syncText').textContent = 'Error';
+        if (err.code === 'SESSION_EXPIRED') {
+          handleSessionExpired(err.message);
+        } else if (isManual) {
+          alert('Gagal menyinkronkan data: ' + err.message);
+        }
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    function populateDropdowns() {
+      const orderedDealers = getOrderedDealers();
+      const dealerOpts = orderedDealers.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+      const prevFilterDealer = document.getElementById('filterDealer').value;
+      document.getElementById('filterDealer').innerHTML = '<option value="">Semua Dealer</option>' + dealerOpts;
+      if (orderedDealers.includes(prevFilterDealer)) document.getElementById('filterDealer').value = prevFilterDealer;
+      const prevFormDealer = document.getElementById('f-dealer').value;
+      document.getElementById('f-dealer').innerHTML = dealerOpts;
+      if (orderedDealers.includes(prevFormDealer)) document.getElementById('f-dealer').value = prevFormDealer;
+
+      const kpiAllowedDealers = isAllTaskListUnlocked ? orderedDealers : ['ISO', 'SIDRAP'];
+      const kpiDealerOpts = kpiAllowedDealers.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+      const prevKpiDealer = document.getElementById('kpiDealerFilter').value;
+      document.getElementById('kpiDealerFilter').innerHTML = (isAllTaskListUnlocked ? '<option value="">Semua Dealer</option>' : '<option value="">Semua (ISO & SIDRAP)</option>') + kpiDealerOpts;
+      document.getElementById('kpiDealerFilter').value = kpiAllowedDealers.includes(prevKpiDealer) ? prevKpiDealer : '';
+
+      const orderedStatuses = [...appState.statuses].sort((a, b) => getStatusRank(a) - getStatusRank(b));
+      const statusOpts = orderedStatuses.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+      const prevFilterStatus = document.getElementById('filterStatus').value;
+      document.getElementById('filterStatus').innerHTML = '<option value="">Semua Status</option>' + statusOpts;
+      if (orderedStatuses.includes(prevFilterStatus)) document.getElementById('filterStatus').value = prevFilterStatus;
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      ['dashboard', 'iso', 'sidrap', 'all'].forEach(t => {
+        const isTarget = t === tab;
+        document.getElementById('view-' + t).classList.toggle('hidden', !isTarget);
+        document.getElementById('tab-' + t).className = isTarget
+          ? 'tab-btn shrink-0 px-3 py-1.5 text-[11px] sm:text-xs font-semibold rounded-t-lg bg-white text-slate-900 inline-flex items-center gap-1'
+          : 'tab-btn shrink-0 px-3 py-1.5 text-[11px] sm:text-xs font-semibold rounded-t-lg text-slate-200 hover:text-white hover:bg-white/10 inline-flex items-center gap-1';
+      });
+      if (tab === 'iso') renderDealerTab('ISO');
+      if (tab === 'sidrap') renderDealerTab('SIDRAP');
+      if (tab === 'all') { updateAllTaskListLockUI(); if (isAllTaskListUnlocked) renderTables(); }
+    }
+
+    function calcProgress(r) {
+      return Math.round(([r.berkas, r.praAnalisa, r.survey, r.overideNego, r.hasil].filter(Boolean).length / 5) * 100);
+    }
+    function getStatusClass(st) { return !st ? 'badge-Empty' : 'badge-' + String(st).replace(/\s+/g, ''); }
+
+    function renderPdfActionButtons(r) {
+      const st = String(r && r.status || '').trim().toUpperCase();
+      if (st === 'REJECT' || st === 'CANCEL') {
+        return `<span class="text-slate-400 font-semibold">-</span>`;
+      }
+      if (r && r.hasPdf) {
+        return `<button type="button" onclick="openPinModal(${Number(r.rowNumber)})" class="inline-flex items-center justify-center gap-1 px-2 py-1 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white rounded-md text-[10px] sm:text-xs font-semibold">🔒 PO</button>`;
+      }
+      return `<span class="inline-flex items-center px-2 py-0.5 bg-slate-200/75 text-slate-500 rounded text-[10px]">Kosong</span>`;
+    }
+
+    function renderNoKontrakCell(r) {
+      const val = String(r && r.noKontrak || '').trim();
+      if (!val) {
+        return `<span class="text-slate-400 font-semibold">-</span>`;
+      }
+      return `<span class="font-mono font-bold text-slate-800 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded text-[10px] sm:text-xs select-all">${escapeHtml(val)}</span>`;
+    }
+
+    function openPinModal(rowNumber) {
+      const r = appState.records.find(item => item.rowNumber === rowNumber);
+      if (!r) return;
+      document.getElementById('pinForm').reset();
+      document.getElementById('pin-rowNumber').value = r.rowNumber;
+      document.getElementById('pin-customerLabel').textContent = `${r.project} (${r.dealer} - ${r.type})`;
+      document.getElementById('pin-error').classList.add('hidden');
+      document.getElementById('pinDownloadFallback').classList.add('hidden');
+      document.getElementById('pinDownloadLink').href = '#';
+      document.getElementById('pinModal').classList.remove('hidden');
+      document.getElementById('pinModal').classList.add('flex');
+      setTimeout(() => document.getElementById('pin-input').focus(), 100);
+    }
+
+    function closePinModal() {
+      document.getElementById('pinDownloadFallback').classList.add('hidden');
+      document.getElementById('pinDownloadLink').href = '#';
+      document.getElementById('pinModal').classList.add('hidden');
+      document.getElementById('pinModal').classList.remove('flex');
+    }
+
+    async function submitPinAction(e) {
+      e.preventDefault();
+      const btn = document.getElementById('verifyPinBtn');
+      const errEl = document.getElementById('pin-error');
+      const fallbackEl = document.getElementById('pinDownloadFallback');
+      const linkEl = document.getElementById('pinDownloadLink');
+      const rowNumber = Number(document.getElementById('pin-rowNumber').value);
+      const inputPin = document.getElementById('pin-input').value;
+
+      btn.disabled = true; btn.textContent = 'Memeriksa...';
+      errEl.classList.add('hidden');
+      fallbackEl.classList.add('hidden');
+
+      try {
+        const res = await gasRequest('verifyDownloadCodeForRecord', {
+          token: sessionToken,
+          rowNumber,
+          inputPin,
+          deviceInfo: getDeviceSummary()
+        });
+        btn.disabled = false; btn.textContent = 'Verifikasi & Unduh';
+
+        if (!res || !res.downloadUrl) {
+          errEl.textContent = 'Kode valid, namun tautan file PDF belum tersedia.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        const win = window.open(res.downloadUrl, '_blank', 'noopener');
+        if (win) {
+          closePinModal();
+        } else {
+          // Jika pop-up diblokir browser HP/PWA, tampilkan tombol download langsung
+          linkEl.href = res.downloadUrl;
+          fallbackEl.classList.remove('hidden');
+        }
+      } catch (err) {
+        btn.disabled = false; btn.textContent = 'Verifikasi & Unduh';
+        if (err.code === 'SESSION_EXPIRED') {
+          handleSessionExpired(err.message);
+          return;
+        }
+        errEl.textContent = err.message; errEl.classList.remove('hidden');
+      }
+    }
+
+    function renderAll() {
+      renderCustomerDetailSearch();
+      renderDashboard();
+      renderKpiDrilldown(false);
+      renderDealerTab('ISO');
+      renderDealerTab('SIDRAP');
+      if (isAllTaskListUnlocked) renderTables();
+    }
+
+    function clearDashSearch() {
+      document.getElementById('dashCustomerSearch').value = '';
+      renderCustomerDetailSearch();
+    }
+
+    function renderCustomerDetailSearch() {
+      const input = document.getElementById('dashCustomerSearch');
+      const resultBox = document.getElementById('dashCustomerResult');
+      const clearBtn = document.getElementById('clearDashSearchBtn');
+      const q = (input.value || '').trim().toLowerCase();
+
+      if (!q) { resultBox.classList.add('hidden'); resultBox.innerHTML = ''; clearBtn.classList.add('hidden'); return; }
+      clearBtn.classList.remove('hidden'); resultBox.classList.remove('hidden');
+
+      const matches = appState.records.filter(r => {
+        if (!isRecordAllowedInKpiDrilldown(r)) return false;
+        return (r.project || '').toLowerCase().includes(q) || (r.noKontrak || '').toLowerCase().includes(q);
+      });
+
+      if (matches.length === 0) {
+        resultBox.innerHTML = `<div class="glass-subcard p-3 rounded-xl text-center text-xs text-slate-600">Tidak ditemukan berkas customer dengan kata kunci <b>"${escapeHtml(input.value)}"</b>.</div>`;
+        return;
+      }
+
+      resultBox.innerHTML = `<div class="grid grid-cols-1 lg:grid-cols-2 gap-2.5">${matches.map(r => `
+        <div class="glass-subcard p-3 rounded-xl space-y-2">
+          <div class="flex items-start justify-between gap-2 border-b border-slate-200/60 pb-1.5">
+            <div>
+              <div class="text-xs sm:text-sm font-extrabold text-slate-900">${escapeHtml(r.project)}</div>
+              <div class="text-[11px] text-slate-600 mt-0.5">Unit: <b>${escapeHtml(r.type || '-')}</b> • Dealer: <b class="text-emerald-700">${escapeHtml(r.dealer || '-')}</b> • Sales: <b>${escapeHtml(r.sales || '-')}</b></div>
+            </div>
+            <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold ${getStatusClass(r.status)}">${escapeHtml(r.status || 'Kosong')}</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 bg-slate-100/90 px-2.5 py-1.5 rounded-lg border border-slate-200/80">
+            <span class="text-[11px] font-semibold text-slate-700">📑 No. Kontrak:</span>
+            <div>${renderNoKontrakCell(r)}</div>
+          </div>
+          <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200/60">
+            <span class="text-[11px] font-semibold text-slate-700">📄 Dokumen PO:</span>
+            <div>${renderPdfActionButtons(r)}</div>
+          </div>
+        </div>
+      `).join('')}</div>`;
+    }
+
+    function toggleKpiStatus(statusKey) {
+      activeKpiStatus = activeKpiStatus === statusKey ? null : statusKey;
+      renderDashboard();
+      renderKpiDrilldown(true);
+    }
+
+    function closeKpiDrilldown() {
+      activeKpiStatus = null;
+      renderDashboard();
+      renderKpiDrilldown(false);
+    }
+
+    function renderKpiDrilldown(shouldScroll = false) {
+      const panel = document.getElementById('kpiDrilldownPanel');
+      const titleEl = document.getElementById('kpiDrilldownTitle');
+      const subtitleEl = document.getElementById('kpiDrilldownSubtitle');
+      const theadEl = document.getElementById('kpiDrilldownHead');
+      const tbodyEl = document.getElementById('kpiDrilldownBody');
+      const dealerFilter = (document.getElementById('kpiDealerFilter').value || '').toUpperCase();
+
+      if (!activeKpiStatus) { panel.classList.add('hidden'); return; }
+      panel.classList.remove('hidden');
+
+      const isProses = ['Dalam Proses', 'Reject', 'Cancel'].includes(activeKpiStatus);
+      const totalCols = isProses ? 9 : 10;
+
+      subtitleEl.textContent = isAllTaskListUnlocked
+        ? 'Semua Dealer Terbuka (ISO → TYT) • No. Kontrak tampil langsung.'
+        : 'Mode Terbatas: Dealer ISO & SIDRAP • No. Kontrak tampil langsung.';
+
+      theadEl.innerHTML = `
+        <tr class="bg-slate-100/95 text-slate-700 border-b border-slate-200">
+          <th class="px-2 py-2 sm:p-3 font-semibold text-center">No</th>
+          <th class="px-2 py-2 sm:p-3 font-semibold sticky-customer-th">Customer</th>
+          <th class="px-2 py-2 sm:p-3 font-semibold">No Kontrak</th>
+          <th class="px-2 py-2 sm:p-3 font-semibold">Dealer</th>
+          <th class="px-2 py-2 sm:p-3 font-semibold">Unit</th>
+          <th class="px-2 py-2 sm:p-3 font-semibold">Sales</th>
+          <th class="px-2 py-2 sm:p-3 font-semibold">Mulai</th>
+          ${isProses
+            ? `<th class="px-2 py-2 sm:p-3 font-semibold">Keterangan</th>`
+            : `<th class="px-2 py-2 sm:p-3 font-semibold text-center">Prog</th>
+               <th class="px-2 py-2 sm:p-3 font-semibold text-center">Status</th>`
+          }
+          <th class="px-2 py-2 sm:p-3 font-semibold text-center">PO</th>
+        </tr>
+      `;
+
+      const list = appState.records.filter(r => {
+        if (!isRecordAllowedInKpiDrilldown(r)) return false;
+        const matchStatus = activeKpiStatus === 'ALL' ? true : r.status === activeKpiStatus;
+        const matchDealer = !dealerFilter || String(r.dealer || '').toUpperCase() === dealerFilter;
+        return matchStatus && matchDealer;
+      }).sort((a, b) => {
+        const dDiff = getDealerRank(a.dealer) - getDealerRank(b.dealer);
+        if (dDiff !== 0) return dDiff;
+        const sDiff = getStatusRank(a.status) - getStatusRank(b.status);
+        return sDiff !== 0 ? sDiff : a.rowNumber - b.rowNumber;
+      });
+
+      const labelTitle = activeKpiStatus === 'ALL' ? 'Semua Aplikasi' : `Status: ${activeKpiStatus}`;
+      const scopeBadge = isAllTaskListUnlocked ? 'Semua Dealer' : 'ISO & SIDRAP';
+      titleEl.textContent = `📋 ${labelTitle} — ${scopeBadge} (${list.length} Berkas)`;
+
+      if (list.length === 0) {
+        tbodyEl.innerHTML = `<tr><td colspan="${totalCols}" class="p-5 text-center text-xs text-slate-500">Tidak ada berkas untuk kategori ini.</td></tr>`;
+      } else {
+        const groupedMap = new Map();
+        list.forEach(r => {
+          const dKey = String(r.dealer || 'LAINNYA').trim().toUpperCase();
+          if (!groupedMap.has(dKey)) groupedMap.set(dKey, []);
+          groupedMap.get(dKey).push(r);
+        });
+
+        let htmlRows = '';
+        Array.from(groupedMap.entries()).sort((a, b) => getDealerRank(a[0]) - getDealerRank(b[0])).forEach(([dealerName, items]) => {
+          htmlRows += `
+            <tr class="bg-slate-200/80 border-y border-slate-300/70">
+              <td colspan="${totalCols}" class="px-2.5 py-1.5 font-extrabold text-slate-800">🏢 DEALER ${escapeHtml(dealerName)} (${items.length})</td>
+            </tr>
+          `;
+          items.forEach((r, idx) => {
+            htmlRows += `
+              <tr class="hover:bg-white/80">
+                <td class="px-2 py-2 sm:p-3 text-center text-slate-600 font-semibold">${idx + 1}</td>
+                <td class="px-2 py-2 sm:p-3 font-bold text-slate-900 sticky-customer-td whitespace-normal break-words leading-snug">${escapeHtml(r.project)}</td>
+                <td class="px-2 py-2 sm:p-3">${renderNoKontrakCell(r)}</td>
+                <td class="px-2 py-2 sm:p-3 font-bold text-emerald-800">${escapeHtml(dealerName)}</td>
+                <td class="px-2 py-2 sm:p-3">${escapeHtml(r.type || '-')}</td>
+                <td class="px-2 py-2 sm:p-3">${escapeHtml(r.sales || '-')}</td>
+                <td class="px-2 py-2 sm:p-3">${escapeHtml(formatTanggalID(r.mulai))}</td>
+                ${isProses
+                  ? `<td class="px-2 py-2 sm:p-3 text-slate-700 whitespace-normal break-words min-w-[160px] max-w-[260px] leading-snug">${escapeHtml(r.keterangan || '-')}</td>`
+                  : `<td class="px-2 py-2 sm:p-3 text-center font-semibold">${calcProgress(r)}%</td>
+                     <td class="px-2 py-2 sm:p-3 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${getStatusClass(r.status)}">${escapeHtml(r.status || 'Kosong')}</span></td>`
+                }
+                <td class="px-2 py-2 sm:p-3 text-center">${renderPdfActionButtons(r)}</td>
+              </tr>
+            `;
+          });
+        });
+        tbodyEl.innerHTML = htmlRows;
+      }
+
+      if (shouldScroll) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function renderDashboard() {
+      const recs = appState.records;
+      const countBy = st => recs.filter(r => r.status === st).length;
+      const kpis = [
+        { key: 'ALL', label: 'TOTAL', val: recs.length, color: 'border-l-slate-800 text-slate-900' },
+        { key: 'Dalam Proses', label: 'PROSES', val: countBy('Dalam Proses'), color: 'border-l-amber-500 text-amber-700' },
+        { key: 'Reject', label: 'REJECT', val: countBy('Reject'), color: 'border-l-rose-500 text-rose-700' },
+        { key: 'Approve', label: 'APPROVE', val: countBy('Approve'), color: 'border-l-emerald-500 text-emerald-700' },
+        { key: 'Cancel', label: 'CANCEL', val: countBy('Cancel'), color: 'border-l-slate-400 text-slate-600' },
+        { key: 'VALID', label: 'VALID', val: countBy('VALID'), color: 'border-l-blue-500 text-blue-700' }
+      ];
+      document.getElementById('kpiGrid').innerHTML = kpis.map(k => {
+        const isActive = activeKpiStatus === k.key;
+        return `
+          <button type="button" data-kpi-key="${escapeHtml(k.key)}" class="text-left w-full glass-panel kpi-card ${isActive ? 'kpi-active' : ''} cursor-pointer p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl border-l-4 ${k.color}">
+            <div class="flex items-center justify-between">
+              <span class="text-[9px] sm:text-[11px] font-bold text-slate-500 tracking-tight">${k.label}</span>
+              <span class="text-[9px] font-semibold ${isActive ? 'text-emerald-600' : 'text-slate-400'}">${isActive ? '▲' : '▼'}</span>
+            </div>
+            <div class="text-base sm:text-2xl font-extrabold mt-0.5 leading-tight">${k.val}</div>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('dealerSummary').innerHTML = getOrderedDealers().map(d => {
+        const sub = recs.filter(r => String(r.dealer || '').toUpperCase() === d);
+        const app = sub.filter(r => r.status === 'Approve').length;
+        const pct = sub.length ? Math.round((app / sub.length) * 100) : 0;
+        return `
+          <div class="glass-subcard p-2.5 sm:p-3 rounded-xl">
+            <div class="flex justify-between text-[11px] sm:text-xs font-semibold mb-1.5">
+              <span class="text-slate-800">DEALER ${escapeHtml(d)} (${sub.length})</span>
+              <span class="text-emerald-700">${app} Approve (${pct}%)</span>
+            </div>
+            <div class="w-full bg-slate-200/80 h-2 rounded-full overflow-hidden">
+              <div class="bg-emerald-500 h-full rounded-full" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderDealerTab(dealerCode) {
+      const isIso = dealerCode === 'ISO';
+      const cardsEl = document.getElementById(isIso ? 'isoSummaryCards' : 'sidrapSummaryCards');
+      const searchEl = document.getElementById(isIso ? 'searchIso' : 'searchSidrap');
+      const statusEl = document.getElementById(isIso ? 'filterIsoStatus' : 'filterSidrapStatus');
+      const tbodyEl = document.getElementById(isIso ? 'isoTableBody' : 'sidrapTableBody');
+
+      const baseList = appState.records.filter(r => (r.dealer || '').toUpperCase() === dealerCode);
+      const countSt = st => baseList.filter(r => r.status === st).length;
+
+      const summaryItems = [
+        { label: `TOTAL ${dealerCode}`, val: baseList.length, cls: 'bg-slate-900 text-white' },
+        { label: 'PROSES', val: countSt('Dalam Proses'), cls: 'bg-amber-100 text-amber-950' },
+        { label: 'REJECT', val: countSt('Reject'), cls: 'bg-rose-100 text-rose-950' },
+        { label: 'APPROVE', val: countSt('Approve'), cls: 'bg-emerald-100 text-emerald-950' },
+        { label: 'CANCEL', val: countSt('Cancel'), cls: 'bg-white text-slate-800' },
+        { label: 'VALID', val: countSt('VALID'), cls: 'bg-blue-100 text-blue-950' }
+      ];
+
+      cardsEl.innerHTML = summaryItems.map(c => `
+        <div class="p-2 sm:p-2.5 rounded-xl border border-white/60 ${c.cls} shadow-xs text-center">
+          <div class="text-[9px] sm:text-[10px] font-bold opacity-85">${c.label}</div>
+          <div class="text-sm sm:text-lg font-extrabold mt-0.5 leading-tight">${c.val}</div>
+        </div>
+      `).join('');
+
+      const q = (searchEl.value || '').toLowerCase();
+      const subS = statusEl.value;
+      const sortedFiltered = baseList
+        .filter(r => (!q || [r.project, r.noKontrak, r.type, r.sales, r.keterangan].some(v => (v || '').toLowerCase().includes(q))) && (!subS || r.status === subS))
+        .sort((a, b) => getStatusRank(a.status) - getStatusRank(b.status) || a.rowNumber - b.rowNumber);
+
+      tbodyEl.innerHTML = sortedFiltered.map((r, i) => `
+        <tr class="hover:bg-white/80">
+          <td class="px-2 py-2 sm:p-3 text-center text-slate-600 font-medium">${i + 1}</td>
+          <td class="px-2 py-2 sm:p-3 font-bold text-slate-900 sticky-customer-td whitespace-normal break-words leading-snug">${escapeHtml(r.project)}</td>
+          <td class="px-2 py-2 sm:p-3">${renderNoKontrakCell(r)}</td>
+          <td class="px-2 py-2 sm:p-3">${escapeHtml(r.type)}</td>
+          <td class="px-2 py-2 sm:p-3">${escapeHtml(r.sales)}</td>
+          <td class="px-2 py-2 sm:p-3 text-slate-600">${escapeHtml(r.keterangan || '-')}</td>
+          <td class="px-2 py-2 sm:p-3">${escapeHtml(formatTanggalID(r.mulai))}</td>
+          <td class="px-2 py-2 sm:p-3 text-center font-semibold">${calcProgress(r)}%</td>
+          <td class="px-2 py-2 sm:p-3 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${getStatusClass(r.status)}">${escapeHtml(r.status || 'Kosong')}</span></td>
+          <td class="px-2 py-2 sm:p-3 text-center">${renderPdfActionButtons(r)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderTables() {
+      if (!isAllTaskListUnlocked) return;
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      const fd = (document.getElementById('filterDealer').value || '').toUpperCase();
+      const fs = document.getElementById('filterStatus').value;
+
+      const filtered = appState.records
+        .filter(r => (!q || [r.project, r.noKontrak, r.type, r.sales, r.keterangan, r.dealer].some(v => (v || '').toLowerCase().includes(q))) && (!fd || String(r.dealer || '').toUpperCase() === fd) && (!fs || r.status === fs))
+        .sort((a, b) => getDealerRank(a.dealer) - getDealerRank(b.dealer) || getStatusRank(a.status) - getStatusRank(b.status) || a.rowNumber - b.rowNumber);
+
+      document.getElementById('allTableBody').innerHTML = filtered.map((r, i) => `
+        <tr class="hover:bg-white/80">
+          <td class="px-2 py-2 sm:p-3 text-center font-medium text-slate-600">${i + 1}</td>
+          <td class="px-2 py-2 sm:p-3 font-bold text-slate-900 sticky-customer-td whitespace-normal break-words leading-snug">${escapeHtml(r.project)}</td>
+          <td class="px-2 py-2 sm:p-3">${renderNoKontrakCell(r)}</td>
+          <td class="px-2 py-2 sm:p-3">${escapeHtml(r.type)}</td>
+          <td class="px-2 py-2 sm:p-3 font-semibold">${escapeHtml(r.dealer)}</td>
+          <td class="px-2 py-2 sm:p-3">${escapeHtml(r.sales)}</td>
+          <td class="px-2 py-2 sm:p-3 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${getStatusClass(r.status)}">${escapeHtml(r.status || 'Kosong')}</span></td>
+          <td class="px-2 py-2 sm:p-3 text-center font-semibold">${calcProgress(r)}%</td>
+          <td class="px-2 py-2 sm:p-3 text-center">${renderPdfActionButtons(r)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function readFileAsBase64(file) {
+      return new Promise((resolve, reject) => {
+        if (!file) return resolve(null);
+        if (file.size > 10 * 1024 * 1024) {
+          return reject(new Error('Ukuran file PDF maksimal 10 MB.'));
+        }
+        const reader = new FileReader();
+        reader.onload = () => resolve({ base64: reader.result.split(',')[1], name: file.name });
+        reader.onerror = () => reject(new Error('Gagal membaca file PDF.'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function openAddModal() {
+      document.getElementById('taskForm').reset();
+      document.getElementById('formModal').classList.remove('hidden');
+      document.getElementById('formModal').classList.add('flex');
+    }
+    function closeModal() {
+      document.getElementById('formModal').classList.add('hidden');
+      document.getElementById('formModal').classList.remove('flex');
+    }
+
+    async function submitForm(e) {
+      e.preventDefault();
+      const btn = document.getElementById('saveBtn');
+      btn.disabled = true; btn.textContent = 'Menyimpan...';
+      try {
+        const fileInput = document.getElementById('f-pdf');
+        const pdfFile = fileInput.files && fileInput.files[0] ? await readFileAsBase64(fileInput.files[0]) : null;
+        const payload = {
+          project: document.getElementById('f-project').value,
+          type: document.getElementById('f-type').value,
+          dealer: document.getElementById('f-dealer').value,
+          sales: document.getElementById('f-sales').value,
+          status: 'Dalam Proses',
+          mulai: new Date().toISOString().slice(0, 10),
+          pdfBase64: pdfFile ? pdfFile.base64 : '',
+          pdfName: pdfFile ? pdfFile.name : ''
+        };
+
+        const res = await gasRequest('addTaskRecord', {
+          token: sessionToken,
+          payload,
+          deviceInfo: getDeviceSummary()
+        });
+
+        appState = res;
+        if (res.appTitle) updateAppTitleUI(res.appTitle);
+        btn.disabled = false; btn.textContent = 'Simpan Berkas'; closeModal();
+        document.getElementById('syncText').textContent = res.lastSync || 'OK';
+        renderAll();
+      } catch (err) {
+        btn.disabled = false; btn.textContent = 'Simpan Berkas';
+        if (err.code === 'SESSION_EXPIRED') {
+          handleSessionExpired(err.message);
+          return;
+        }
+        alert('Gagal: ' + err.message);
+      }
+    }
+  </script>
+</body>
+</html>
