@@ -1072,4 +1072,224 @@
       titleEl.textContent = `📋 ${labelTitle} — ${scopeBadge} (${list.length} Berkas)`;
 
       if (list.length === 0) {
-        tbodyEl.
+        tbodyEl.innerHTML = `<tr><td colspan="${totalCols}" class="p-5 text-center text-xs text-slate-500">Tidak ada berkas untuk kategori ini.</td></tr>`;
+      } else {
+        const groupedMap = new Map();
+        list.forEach(r => {
+          const dKey = String(r.dealer || 'LAINNYA').trim().toUpperCase();
+          if (!groupedMap.has(dKey)) groupedMap.set(dKey, []);
+          groupedMap.get(dKey).push(r);
+        });
+
+        let htmlRows = '';
+        Array.from(groupedMap.entries()).sort((a, b) => getDealerRank(a[0]) - getDealerRank(b[0])).forEach(([dealerName, items]) => {
+          htmlRows += `
+            <tr class="bg-slate-200/80 border-y border-slate-300/70">
+              <td colspan="${totalCols}" class="px-2.5 py-1.5 font-extrabold text-slate-800">🏢 DEALER ${escapeHtml(dealerName)} (${items.length})</td>
+            </tr>
+          `;
+          items.forEach((r, idx) => {
+            htmlRows += `
+              <tr class="hover:bg-white/80">
+                <td class="px-2 py-2 sm:p-3 text-center text-slate-600 font-semibold">${idx + 1}</td>
+                <td class="px-2 py-2 sm:p-3 font-bold text-slate-900 sticky-customer-td whitespace-normal break-words leading-snug">${escapeHtml(r.project)}</td>
+                <td class="px-2 py-2 sm:p-3">${renderNoKontrakCell(r)}</td>
+                <td class="px-2 py-2 sm:p-3 font-bold text-emerald-800">${escapeHtml(dealerName)}</td>
+                <td class="px-2 py-2 sm:p-3">${escapeHtml(r.type || '-')}</td>
+                <td class="px-2 py-2 sm:p-3">${escapeHtml(r.sales || '-')}</td>
+                <td class="px-2 py-2 sm:p-3">${escapeHtml(formatTanggalID(r.mulai))}</td>
+                ${isProses
+                  ? `<td class="px-2 py-2 sm:p-3 text-slate-700 whitespace-normal break-words min-w-[160px] max-w-[260px] leading-snug">${escapeHtml(r.keterangan || '-')}</td>`
+                  : `<td class="px-2 py-2 sm:p-3 text-center font-semibold">${calcProgress(r)}%</td>
+                     <td class="px-2 py-2 sm:p-3 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${getStatusClass(r.status)}">${escapeHtml(r.status || 'Kosong')}</span></td>`
+                }
+                <td class="px-2 py-2 sm:p-3 text-center">${renderPdfActionButtons(r)}</td>
+              </tr>
+            `;
+          });
+        });
+        tbodyEl.innerHTML = htmlRows;
+      }
+
+      if (shouldScroll) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function renderDashboard() {
+      const recs = appState.records;
+      const countBy = st => recs.filter(r => r.status === st).length;
+      const kpis = [
+        { key: 'ALL', label: 'TOTAL', val: recs.length, color: 'border-l-slate-800 text-slate-900' },
+        { key: 'Dalam Proses', label: 'PROSES', val: countBy('Dalam Proses'), color: 'border-l-amber-500 text-amber-700' },
+        { key: 'Reject', label: 'REJECT', val: countBy('Reject'), color: 'border-l-rose-500 text-rose-700' },
+        { key: 'Approve', label: 'APPROVE', val: countBy('Approve'), color: 'border-l-emerald-500 text-emerald-700' },
+        { key: 'Cancel', label: 'CANCEL', val: countBy('Cancel'), color: 'border-l-slate-400 text-slate-600' },
+        { key: 'VALID', label: 'VALID', val: countBy('VALID'), color: 'border-l-blue-500 text-blue-700' }
+      ];
+      document.getElementById('kpiGrid').innerHTML = kpis.map(k => {
+        const isActive = activeKpiStatus === k.key;
+        return `
+          <button type="button" data-kpi-key="${escapeHtml(k.key)}" class="text-left w-full glass-panel kpi-card ${isActive ? 'kpi-active' : ''} cursor-pointer p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl border-l-4 ${k.color}">
+            <div class="flex items-center justify-between">
+              <span class="text-[9px] sm:text-[11px] font-bold text-slate-500 tracking-tight">${k.label}</span>
+              <span class="text-[9px] font-semibold ${isActive ? 'text-emerald-600' : 'text-slate-400'}">${isActive ? '▲' : '▼'}</span>
+            </div>
+            <div class="text-base sm:text-2xl font-extrabold mt-0.5 leading-tight">${k.val}</div>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('dealerSummary').innerHTML = getOrderedDealers().map(d => {
+        const sub = recs.filter(r => String(r.dealer || '').toUpperCase() === d);
+        const app = sub.filter(r => r.status === 'Approve').length;
+        const pct = sub.length ? Math.round((app / sub.length) * 100) : 0;
+        return `
+          <div class="glass-subcard p-2.5 sm:p-3 rounded-xl">
+            <div class="flex justify-between text-[11px] sm:text-xs font-semibold mb-1.5">
+              <span class="text-slate-800">DEALER ${escapeHtml(d)} (${sub.length})</span>
+              <span class="text-emerald-700">${app} Approve (${pct}%)</span>
+            </div>
+            <div class="w-full bg-slate-200/80 h-2 rounded-full overflow-hidden">
+              <div class="bg-emerald-500 h-full rounded-full" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderDealerTab(dealerCode) {
+      const isIso = dealerCode === 'ISO';
+      const cardsEl = document.getElementById(isIso ? 'isoSummaryCards' : 'sidrapSummaryCards');
+      const searchEl = document.getElementById(isIso ? 'searchIso' : 'searchSidrap');
+      const statusEl = document.getElementById(isIso ? 'filterIsoStatus' : 'filterSidrapStatus');
+      const tbodyEl = document.getElementById(isIso ? 'isoTableBody' : 'sidrapTableBody');
+
+      const baseList = appState.records.filter(r => (r.dealer || '').toUpperCase() === dealerCode);
+      const countSt = st => baseList.filter(r => r.status === st).length;
+
+      const summaryItems = [
+        { label: `TOTAL ${dealerCode}`, val: baseList.length, cls: 'bg-slate-900 text-white' },
+        { label: 'PROSES', val: countSt('Dalam Proses'), cls: 'bg-amber-100 text-amber-950' },
+        { label: 'REJECT', val: countSt('Reject'), cls: 'bg-rose-100 text-rose-950' },
+        { label: 'APPROVE', val: countSt('Approve'), cls: 'bg-emerald-100 text-emerald-950' },
+        { label: 'CANCEL', val: countSt('Cancel'), cls: 'bg-white text-slate-800' },
+        { label: 'VALID', val: countSt('VALID'), cls: 'bg-blue-100 text-blue-950' }
+      ];
+
+      cardsEl.innerHTML = summaryItems.map(c => `
+        <div class="p-2 sm:p-2.5 rounded-xl border border-white/60 ${c.cls} shadow-xs text-center">
+          <div class="text-[9px] sm:text-[10px] font-bold opacity-85">${c.label}</div>
+          <div class="text-sm sm:text-lg font-extrabold mt-0.5 leading-tight">${c.val}</div>
+        </div>
+      `).join('');
+
+      const q = (searchEl.value || '').toLowerCase();
+      const subS = statusEl.value;
+      const sortedFiltered = baseList
+        .filter(r => (!q || [r.project, r.noKontrak, r.type, r.sales, r.keterangan].some(v => (v || '').toLowerCase().includes(q))) && (!subS || r.status === subS))
+        .sort((a, b) => getStatusRank(a.status) - getStatusRank(b.status) || a.rowNumber - b.rowNumber);
+
+      tbodyEl.innerHTML = sortedFiltered.map((r, i) => `
+        <tr class="hover:bg-white/80">
+          <td class="px-2 py-2 sm:p-3 text-center text-slate-600 font-medium">${i + 1}</td>
+          <td class="px-2 py-2 sm:p-3 font-bold text-slate-900 sticky-customer-td whitespace-normal break-words leading-snug">${escapeHtml(r.project)}</td>
+          <td class="px-2 py-2 sm:p-3">${renderNoKontrakCell(r)}</td>
+          <td class="px-2 py-2 sm:p-3">${escapeHtml(r.type)}</td>
+          <td class="px-2 py-2 sm:p-3">${escapeHtml(r.sales)}</td>
+          <td class="px-2 py-2 sm:p-3 text-slate-600">${escapeHtml(r.keterangan || '-')}</td>
+          <td class="px-2 py-2 sm:p-3">${escapeHtml(formatTanggalID(r.mulai))}</td>
+          <td class="px-2 py-2 sm:p-3 text-center font-semibold">${calcProgress(r)}%</td>
+          <td class="px-2 py-2 sm:p-3 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${getStatusClass(r.status)}">${escapeHtml(r.status || 'Kosong')}</span></td>
+          <td class="px-2 py-2 sm:p-3 text-center">${renderPdfActionButtons(r)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderTables() {
+      if (!isAllTaskListUnlocked) return;
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      const fd = (document.getElementById('filterDealer').value || '').toUpperCase();
+      const fs = document.getElementById('filterStatus').value;
+
+      const filtered = appState.records
+        .filter(r => (!q || [r.project, r.noKontrak, r.type, r.sales, r.keterangan, r.dealer].some(v => (v || '').toLowerCase().includes(q))) && (!fd || String(r.dealer || '').toUpperCase() === fd) && (!fs || r.status === fs))
+        .sort((a, b) => getDealerRank(a.dealer) - getDealerRank(b.dealer) || getStatusRank(a.status) - getStatusRank(b.status) || a.rowNumber - b.rowNumber);
+
+      document.getElementById('allTableBody').innerHTML = filtered.map((r, i) => `
+        <tr class="hover:bg-white/80">
+          <td class="px-2 py-2 sm:p-3 text-center font-medium text-slate-600">${i + 1}</td>
+          <td class="px-2 py-2 sm:p-3 font-bold text-slate-900 sticky-customer-td whitespace-normal break-words leading-snug">${escapeHtml(r.project)}</td>
+          <td class="px-2 py-2 sm:p-3">${renderNoKontrakCell(r)}</td>
+          <td class="px-2 py-2 sm:p-3">${escapeHtml(r.type)}</td>
+          <td class="px-2 py-2 sm:p-3 font-semibold">${escapeHtml(r.dealer)}</td>
+          <td class="px-2 py-2 sm:p-3">${escapeHtml(r.sales)}</td>
+          <td class="px-2 py-2 sm:p-3 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${getStatusClass(r.status)}">${escapeHtml(r.status || 'Kosong')}</span></td>
+          <td class="px-2 py-2 sm:p-3 text-center font-semibold">${calcProgress(r)}%</td>
+          <td class="px-2 py-2 sm:p-3 text-center">${renderPdfActionButtons(r)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function readFileAsBase64(file) {
+      return new Promise((resolve, reject) => {
+        if (!file) return resolve(null);
+        if (file.size > 10 * 1024 * 1024) {
+          return reject(new Error('Ukuran file PDF maksimal 10 MB.'));
+        }
+        const reader = new FileReader();
+        reader.onload = () => resolve({ base64: reader.result.split(',')[1], name: file.name });
+        reader.onerror = () => reject(new Error('Gagal membaca file PDF.'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function openAddModal() {
+      document.getElementById('taskForm').reset();
+      document.getElementById('formModal').classList.remove('hidden');
+      document.getElementById('formModal').classList.add('flex');
+    }
+    function closeModal() {
+      document.getElementById('formModal').classList.add('hidden');
+      document.getElementById('formModal').classList.remove('flex');
+    }
+
+    async function submitForm(e) {
+      e.preventDefault();
+      const btn = document.getElementById('saveBtn');
+      btn.disabled = true; btn.textContent = 'Menyimpan...';
+      try {
+        const fileInput = document.getElementById('f-pdf');
+        const pdfFile = fileInput.files && fileInput.files[0] ? await readFileAsBase64(fileInput.files[0]) : null;
+        const payload = {
+          project: document.getElementById('f-project').value,
+          type: document.getElementById('f-type').value,
+          dealer: document.getElementById('f-dealer').value,
+          sales: document.getElementById('f-sales').value,
+          status: 'Dalam Proses',
+          mulai: new Date().toISOString().slice(0, 10),
+          pdfBase64: pdfFile ? pdfFile.base64 : '',
+          pdfName: pdfFile ? pdfFile.name : ''
+        };
+
+        const res = await gasRequest('addTaskRecord', {
+          token: sessionToken,
+          payload,
+          deviceInfo: getDeviceSummary()
+        });
+
+        appState = res;
+        if (res.appTitle) updateAppTitleUI(res.appTitle);
+        btn.disabled = false; btn.textContent = 'Simpan Berkas'; closeModal();
+        document.getElementById('syncText').textContent = res.lastSync || 'OK';
+        renderAll();
+      } catch (err) {
+        btn.disabled = false; btn.textContent = 'Simpan Berkas';
+        if (err.code === 'SESSION_EXPIRED') {
+          handleSessionExpired(err.message);
+          return;
+        }
+        alert('Gagal: ' + err.message);
+      }
+    }
+  </script>
+</body>
+</html>
