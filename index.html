@@ -14,6 +14,19 @@
   <link rel="apple-touch-icon" href="./icon-192.png?v=2" />
   <title>BERKAS Pipeline Tracker</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script>
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  OneSignalDeferred.push(async function(OneSignal) {
+    await OneSignal.init({
+      appId: "fe115528-6a89-49b2-b06d-3bccaed46eed",
+      safari_web_id: "web.onesignal.auto.514888af-c9d7-482b-90d4-9de98d872128",
+      notifyButton: {
+        enable: true,
+      },
+    });
+  });
+</script>
   <style>
     html, body {
       width: 100%;
